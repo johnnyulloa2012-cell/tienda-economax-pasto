@@ -678,6 +678,54 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+    // 3.0 /api/orders/track (GET público para rastreo seguro de orden por ID o Celular)
+  if (pathname === '/api/orders/track' && (req.method === 'GET' || req.method === 'HEAD')) {
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+
+    const queryRaw = ((parsedUrl.searchParams && (parsedUrl.searchParams.get('query') || parsedUrl.searchParams.get('id'))) || '').trim();
+    if (!queryRaw || queryRaw.length < 3) {
+      res.writeHead(400);
+      res.end(JSON.stringify({ found: false, error: 'Ingresa un número de pedido o celular válido.' }));
+      return;
+    }
+
+    const cleanQuery = queryRaw.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const cleanDigits = queryRaw.replace(/\D/g, '');
+
+    const orders = readJsonFile('orders.json', []);
+    const match = orders.find(o => {
+      const oId = (o.id || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const oPhone = (o.phone || o.email || '').replace(/\D/g, '');
+      return (cleanQuery && oId.includes(cleanQuery)) || 
+             (cleanDigits && cleanDigits.length >= 7 && oPhone.endsWith(cleanDigits));
+    });
+
+    if (!match) {
+      res.writeHead(404);
+      res.end(JSON.stringify({ found: false, error: 'No se encontró ningún pedido con ese número o celular.' }));
+      return;
+    }
+
+    const safeInfo = {
+      found: true,
+      order: {
+        id: match.id,
+        date: match.date,
+        customer: match.customer,
+        address: match.address,
+        items: match.items,
+        total: match.total,
+        payment: match.payment,
+        status: match.status
+      }
+    };
+
+    res.writeHead(200);
+    res.end(JSON.stringify(safeInfo));
+    return;
+  }
+
   // 3. /api/orders (GET requiere Admin; POST array requiere Admin; POST nueva orden única permitido para checkout con validación)
 if (pathname === '/api/orders' || pathname.startsWith('/api/orders/')) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

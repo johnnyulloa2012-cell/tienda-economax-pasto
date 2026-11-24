@@ -1116,6 +1116,7 @@ async function processPaymentAndConfirm() {
   currentReceiptFileName = '';
   updateCartUI();
 
+  localStorage.setItem('economax_last_order', orderNumber);
   showToast(`🎉 ¡Pedido ${orderNumber} registrado con éxito!`);
   lucide.createIcons();
 }
@@ -1378,3 +1379,177 @@ function focusAndSearch(inputId) {
 window.applySearch = applySearch;
 window.clearSearch = clearSearch;
 window.focusAndSearch = focusAndSearch;
+
+// ================= SISTEMA DE RASTREO DE PEDIDOS EN VIVO =================
+
+function openTrackOrderModal(prefilledQuery = '') {
+  const modal = document.getElementById('track-order-modal');
+  if (!modal) return;
+
+  const queryInput = document.getElementById('track-query-input');
+  const lastOrder = localStorage.getItem('economax_last_order') || '';
+  const initial = prefilledQuery || lastOrder;
+
+  if (queryInput && initial) {
+    queryInput.value = initial;
+  }
+
+  // Ocultar estados previos
+  const notFound = document.getElementById('track-not-found');
+  const result = document.getElementById('track-result');
+  const loading = document.getElementById('track-loading');
+  if (notFound) notFound.classList.add('hidden');
+  if (result) result.classList.add('hidden');
+  if (loading) loading.classList.add('hidden');
+
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+
+  if (initial) {
+    fetchOrderTracking(initial);
+  } else if (queryInput) {
+    setTimeout(() => queryInput.focus(), 150);
+  }
+  lucide.createIcons();
+}
+
+function closeTrackOrderModal() {
+  const modal = document.getElementById('track-order-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+}
+
+async function handleTrackOrderSubmit(e) {
+  if (e) e.preventDefault();
+  const input = document.getElementById('track-query-input');
+  const query = input ? input.value.trim() : '';
+  if (!query) return;
+  fetchOrderTracking(query);
+}
+
+async function fetchOrderTracking(query) {
+  const loading = document.getElementById('track-loading');
+  const notFound = document.getElementById('track-not-found');
+  const result = document.getElementById('track-result');
+
+  if (loading) loading.classList.remove('hidden');
+  if (notFound) notFound.classList.add('hidden');
+  if (result) result.classList.add('hidden');
+
+  try {
+    const res = await fetch('/api/orders/track?query=' + encodeURIComponent(query));
+    if (!res.ok) {
+      if (loading) loading.classList.add('hidden');
+      if (notFound) notFound.classList.remove('hidden');
+      return;
+    }
+
+    const data = await res.json();
+    if (!data.found || !data.order) {
+      if (loading) loading.classList.add('hidden');
+      if (notFound) notFound.classList.remove('hidden');
+      return;
+    }
+
+    renderTrackingOrder(data.order);
+    if (loading) loading.classList.add('hidden');
+    if (result) result.classList.remove('hidden');
+  } catch (err) {
+    console.error('Error rastreando orden:', err);
+    if (loading) loading.classList.add('hidden');
+    if (notFound) notFound.classList.remove('hidden');
+  }
+}
+
+function renderTrackingOrder(order) {
+  const idEl = document.getElementById('track-res-id');
+  const dateEl = document.getElementById('track-res-date');
+  const totalEl = document.getElementById('track-res-total');
+  const badgeEl = document.getElementById('track-res-status-badge');
+  const custEl = document.getElementById('track-res-customer');
+  const addrEl = document.getElementById('track-res-address');
+  const itemsEl = document.getElementById('track-res-items');
+  const payEl = document.getElementById('track-res-payment');
+  const waBtn = document.getElementById('track-whatsapp-btn');
+
+  if (idEl) idEl.textContent = order.id;
+  if (dateEl) dateEl.textContent = 'Registrado: ' + (order.date || 'Recientemente');
+  if (totalEl) totalEl.textContent = formatPrice(order.total || 0);
+  if (custEl) custEl.textContent = order.customer || 'Cliente';
+  if (addrEl) addrEl.textContent = order.address || 'Pasto';
+  if (itemsEl) itemsEl.textContent = order.items || 'Productos varios';
+  if (payEl) payEl.textContent = order.payment || 'Nequi / Efectivo';
+
+  const status = (order.status || '').toLowerCase();
+
+  // Determinar nivel de progreso (1 a 4)
+  let currentStep = 1;
+  let badgeText = 'Pendiente por verificar';
+  let badgeClasses = 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+
+  if (status.includes('verificar') || status.includes('pendiente')) {
+    currentStep = 1;
+    badgeText = '🟡 Por verificar pago';
+    badgeClasses = 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+  } else if (status.includes('preparando') || status.includes('pagado')) {
+    currentStep = 2;
+    badgeText = '🔵 Empacando en Tienda';
+    badgeClasses = 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300';
+  } else if (status.includes('enviado') || status.includes('despachado')) {
+    currentStep = 3;
+    badgeText = '🟣 Repartidor en Camino';
+    badgeClasses = 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300';
+  } else if (status.includes('entregado')) {
+    currentStep = 4;
+    badgeText = '🟢 Pedido Entregado';
+    badgeClasses = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+  }
+
+  if (badgeEl) {
+    badgeEl.textContent = badgeText;
+    badgeEl.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold ' + badgeClasses;
+  }
+
+  // Actualizar los 4 pasos de la línea de tiempo
+  for (let i = 1; i <= 4; i++) {
+    const stepEl = document.getElementById('track-step-' + i);
+    if (!stepEl) continue;
+    const iconEl = stepEl.querySelector('.track-step-icon');
+
+    if (i < currentStep) {
+      // Completado
+      stepEl.classList.remove('opacity-40');
+      if (iconEl) {
+        iconEl.className = 'track-step-icon w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold';
+        iconEl.textContent = '✓';
+      }
+    } else if (i === currentStep) {
+      // Activo actual
+      stepEl.classList.remove('opacity-40');
+      if (iconEl) {
+        iconEl.className = 'track-step-icon w-5 h-5 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold animate-pulse';
+        iconEl.textContent = '●';
+      }
+    } else {
+      // Pendiente
+      stepEl.classList.add('opacity-40');
+      if (iconEl) {
+        iconEl.className = 'track-step-icon w-5 h-5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400 flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold';
+        iconEl.textContent = i.toString();
+      }
+    }
+  }
+
+  if (waBtn) {
+    const msg = `¡Hola Doña Ángela! Te escribo para consultar sobre mi pedido *${order.id}* en Tienda ECONOMAX. Gracias.`;
+    waBtn.href = 'https://wa.me/573004720904?text=' + encodeURIComponent(msg);
+  }
+
+  lucide.createIcons();
+}
+
+window.openTrackOrderModal = openTrackOrderModal;
+window.closeTrackOrderModal = closeTrackOrderModal;
+window.handleTrackOrderSubmit = handleTrackOrderSubmit;

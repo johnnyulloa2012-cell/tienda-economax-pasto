@@ -80,6 +80,7 @@
           <a href="#catalogo" class="hover:text-red-600 dark:hover:text-red-400 transition">Catálogo & Precios</a>
           <a href="#categorias" class="hover:text-red-600 dark:hover:text-red-400 transition">Categorías</a>
           <a href="#servicios" class="hover:text-red-600 dark:hover:text-red-400 transition">Servicios & Pagos</a>
+          <a href="javascript:void(0)" onclick="openTrackOrderModal()" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-bold"><i data-lucide="truck" class="w-4 h-4 text-emerald-600"></i><span>Rastrear Pedido</span></a>
           <a href="#contacto" class="hover:text-red-600 dark:hover:text-red-400 transition">Contacto</a>
         </nav>
 
@@ -115,6 +116,12 @@
             <i data-lucide="layout-dashboard" class="w-4 h-4 text-red-600 dark:text-red-400"></i>
             <span class="hidden lg:inline font-bold">Panel Administrador</span>
           </a>
+
+          <!-- Botón de Rastreo de Pedido -->
+          <button onclick="openTrackOrderModal()" class="px-2.5 sm:px-3 h-10 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Rastrear mi pedido">
+            <i data-lucide="truck" class="w-4 h-4 text-emerald-600"></i>
+            <span class="hidden sm:inline font-bold">Rastrear</span>
+          </button>
 
           <!-- Switch Modo Oscuro / Claro -->
           <button id="theme-toggle-btn" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Cambiar tema">
@@ -166,6 +173,10 @@
           <a href="#catalogo" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">Catálogo & Precios</a>
           <a href="#categorias" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">Categorías</a>
           <a href="#servicios" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">Servicios & Pagos</a>
+          <a href="javascript:void(0)" onclick="openTrackOrderModal(); toggleMobileMenu();" class="px-3 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold flex items-center gap-2 border border-emerald-200 dark:border-emerald-800">
+            <i data-lucide="truck" class="w-4 h-4 text-emerald-600"></i>
+            <span>🔍 Rastrear mi Pedido</span>
+          </a>
           <a href="#contacto" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-2">
             <i data-lucide="map-pin" class="w-4 h-4 text-red-500"></i>
             <span>Contacto & Ubicación</span>
@@ -1307,6 +1318,156 @@
           <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-500"></i>
           <span>Conexión segura garantizada</span>
         </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ================= MODAL RASTREO DE PEDIDO (SEGUIMIENTO EN VIVO) ================= -->
+  <div id="track-order-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeTrackOrderModal()"></div>
+    <div class="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden z-10 animate-fade-in flex flex-col my-auto max-h-[90vh]">
+      
+      <!-- Header del Modal -->
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-emerald-50/50 dark:bg-slate-900 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center font-bold">
+            <i data-lucide="truck" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Rastreo de Pedido en Pasto</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Consulta el estado de tu compra en tiempo real</p>
+          </div>
+        </div>
+        <button onclick="closeTrackOrderModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Contenido del Modal con Scroll -->
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+        
+        <!-- Formulario de Consulta -->
+        <form id="track-order-form" onsubmit="handleTrackOrderSubmit(event)" class="space-y-3">
+          <div>
+            <label class="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Número de Pedido o Celular</label>
+            <div class="relative">
+              <input 
+                type="text" 
+                id="track-query-input" 
+                placeholder="Ej: ORD-ECONOMAX-1024 o 3151234567" 
+                class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-3.5 pr-24 py-2.5 text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                required
+              />
+              <button type="submit" id="track-submit-btn" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs rounded-lg transition shadow-sm cursor-pointer flex items-center gap-1">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                <span>Buscar</span>
+              </button>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">Escribe el código que recibiste al comprar o tu número de WhatsApp.</p>
+          </div>
+        </form>
+
+        <!-- Estado de Carga -->
+        <div id="track-loading" class="hidden py-8 text-center text-slate-400">
+          <div class="w-8 h-8 rounded-full border-2 border-emerald-600 border-t-transparent animate-spin mx-auto mb-2"></div>
+          <span>Buscando tu pedido en el sistema...</span>
+        </div>
+
+        <!-- Estado No Encontrado -->
+        <div id="track-not-found" class="hidden p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-center">
+          <i data-lucide="alert-circle" class="w-8 h-8 text-amber-600 mx-auto mb-1.5"></i>
+          <p class="font-bold text-amber-900 dark:text-amber-200">No encontramos ese pedido</p>
+          <p class="text-[11px] text-amber-700 dark:text-amber-300 mt-0.5">Verifica que el número esté bien escrito o comunícate con Doña Ángela por WhatsApp.</p>
+        </div>
+
+        <!-- Resultado del Pedido Encontrado -->
+        <div id="track-result" class="hidden space-y-4">
+          
+          <!-- Encabezado de la Orden -->
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] text-slate-400 font-mono uppercase block">Pedido</span>
+              <strong id="track-res-id" class="text-sm font-mono text-red-600 dark:text-red-400 font-extrabold">ORD-ECONOMAX-XXXX</strong>
+              <span id="track-res-date" class="text-[10px] text-slate-400 block mt-0.5">Fecha</span>
+            </div>
+            <div class="text-right">
+              <span id="track-res-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                En Preparación
+              </span>
+              <span id="track-res-total" class="font-display font-extrabold text-sm text-slate-900 dark:text-white block mt-1">$0 COP</span>
+            </div>
+          </div>
+
+          <!-- Línea de Tiempo Dinámica de Seguimiento -->
+          <div class="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-3">
+            <h4 class="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-1.5 pb-2 border-b border-slate-100 dark:border-slate-700">
+              <i data-lucide="navigation" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>Progreso de la Entrega en Pasto</span>
+            </h4>
+            
+            <div class="space-y-3 text-xs">
+              <!-- Paso 1: Pedido Registrado -->
+              <div id="track-step-1" class="flex items-start gap-3">
+                <div class="track-step-icon w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold">✓</div>
+                <div>
+                  <span class="font-bold text-slate-800 dark:text-slate-200 block">1. Pedido Registrado</span>
+                  <span class="text-[11px] text-slate-400">Orden guardada en Tienda ECONOMAX</span>
+                </div>
+              </div>
+
+              <!-- Paso 2: Empacando -->
+              <div id="track-step-2" class="flex items-start gap-3">
+                <div class="track-step-icon w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold">2</div>
+                <div>
+                  <span class="font-bold text-slate-800 dark:text-slate-200 block">2. Empacando en Tienda</span>
+                  <span class="text-[11px] text-slate-400">Luz Ángela alistando tus productos en Juanoy Bajo</span>
+                </div>
+              </div>
+
+              <!-- Paso 3: En camino con Domiciliario -->
+              <div id="track-step-3" class="flex items-start gap-3">
+                <div class="track-step-icon w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold">3</div>
+                <div>
+                  <span class="font-bold text-slate-800 dark:text-slate-200 block">3. Domiciliario en Camino</span>
+                  <span class="text-[11px] text-slate-400">Repartidor en moto rumbo a tu dirección</span>
+                </div>
+              </div>
+
+              <!-- Paso 4: Entregado -->
+              <div id="track-step-4" class="flex items-start gap-3">
+                <div class="track-step-icon w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold">4</div>
+                <div>
+                  <span class="font-bold text-slate-800 dark:text-slate-200 block">4. Entrega en Puerta</span>
+                  <span class="text-[11px] text-slate-400">Pedido entregado exitosamente</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detalles de Entrega & Productos -->
+          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 text-[11px] space-y-1.5">
+            <div><strong class="text-slate-700 dark:text-slate-300">Cliente:</strong> <span id="track-res-customer"></span></div>
+            <div><strong class="text-slate-700 dark:text-slate-300">Dirección:</strong> <span id="track-res-address"></span></div>
+            <div><strong class="text-slate-700 dark:text-slate-300">Productos:</strong> <span id="track-res-items" class="text-slate-500"></span></div>
+            <div><strong class="text-slate-700 dark:text-slate-300">Pago:</strong> <span id="track-res-payment"></span></div>
+          </div>
+
+          <!-- Botón de Contacto Directo por WhatsApp -->
+          <a id="track-whatsapp-btn" href="https://wa.me/573004720904" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition active:scale-95 text-center">
+            <span>📲</span>
+            <span>Preguntar a Doña Ángela por WhatsApp</span>
+          </a>
+
+        </div>
+
+      </div>
+
+      <!-- Footer del Modal -->
+      <div class="p-3 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 text-right shrink-0">
+        <button type="button" onclick="closeTrackOrderModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 text-slate-700 dark:text-slate-300 font-semibold text-xs transition cursor-pointer">
+          Cerrar
+        </button>
       </div>
 
     </div>

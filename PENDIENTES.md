@@ -35,7 +35,22 @@ Este documento recopila el estado de las correcciones y mejoras del proyecto.
 
 ---
 
-## 3. Moderados (Persistencia y Memoria Permanente)
+## 3. Seguimiento y Experiencia de Usuario (Estilo Tipti / Amazon)
+
+- [x] **Sistema de Rastreo de Pedidos en Vivo para el Cliente** *(Corregido ✅)*
+  - Botón y enlace "Rastrear Pedido" accesible en cabecera de escritorio, barra de acciones y menú móvil.
+  - Modal interactivo con búsqueda por número de orden (ej: `ORD-ECONOMAX-XXXX`) o por número de celular.
+  - Línea de tiempo visual con 4 estados dinámicos (Registrado ➔ Empacando en Tienda ➔ Domiciliario en Camino ➔ Entregado en Puerta).
+  - Endpoint público y seguro `GET /api/orders/track?query=...` en `server.js` que no expone datos de otros compradores.
+  - Enlace directo a WhatsApp con Doña Ángela pre-llenado con el código del pedido rastreado.
+- [x] **Búsqueda inteligente reactiva para móvil y escritorio** *(Corregido ✅)*
+  - Barra de búsqueda visible en celulares, lupa interactiva y scroll suave directo al catálogo de 67 productos.
+- [x] **Corrección de confirmación en Checkout** *(Corregido ✅)*
+  - Ocultación del botón de pago al confirmar y visualización de botón limpio "Listo, Seguir Explorando la Tienda".
+
+---
+
+## 4. Moderados (Persistencia y Memoria Permanente)
 
 - [x] **Subida de fotos indestructible a la nube de GitHub** *(Corregido ✅)*
   - Tanto el servidor como el panel suben fotos a `images/uploads/` en el repositorio oficial.
@@ -46,9 +61,7 @@ Este documento recopila el estado de las correcciones y mejoras del proyecto.
 
 ---
 
-## 4. Menores (Detalles visuales y limpieza)
+## 5. Menores (Detalles visuales y limpieza)
 
-- [x] **Botón de checkout y footer fijo** *(Corregido ✅)*
-  - Footer fijo permanente en móvil y escritorio, con colores de marca (morado oficial Nequi y verde esmeralda Contra Entrega).
 - [x] **Limpiar dependencias no utilizadas en `package.json` (`ws`)** *(Corregido ✅)*
 - [ ] **Actualizar la documentación en `README.md`**
